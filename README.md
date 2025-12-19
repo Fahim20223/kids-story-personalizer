@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pickabook Magic Prototype
 
-## Getting Started
+A personalized illustration generator for children, built with Next.js (JavaScript) and Replicate.
 
-First, run the development server:
+## 🏗️ Architecture
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```mermaid
+graph TD
+    User[User] -->|Uploads Photo| UI[Next.js Frontend]
+    UI -->|POST /api/generate| API[Next.js API Route]
+    API -->|Image + Prompt| Replicate[Replicate API]
+    Replicate -->|Instant-ID Model| AI[AI Processing]
+    AI -->|Generated Image URL| API
+    API -->|JSON Response| UI
+    UI -->|Display| User
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🧠 Model Choice
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Model:** `wangfuyun/instantid` (via Replicate)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Justification:**
+- **Identity Preservation:** InstantID is currently state-of-the-art for preserving facial identity while applying strong stylistic changes.
+- **Stylization:** It handles "flat vector art" and "illustration" styles very well without losing the subject's likeness.
+- **Speed:** It is relatively fast compared to training LoRAs (Dreambooth), making it suitable for a "magic" user experience.
+- **Control:** It allows for `pose` control (using the template) and `style` control via prompts.
 
-## Learn More
+## ⚠️ Limitations
 
-To learn more about Next.js, take a look at the following resources:
+1.  **Pose Mismatch:** The current implementation uses the template image as a pose reference. If the child's photo has a drastically different head angle than the template, the result might look unnatural or the face might not align perfectly with the astronaut body.
+2.  **Background Consistency:** InstantID regenerates the entire image based on the prompt and control inputs. While we try to keep the composition similar to the template, the background details (planets, stars) will be re-imagined by the AI, not exact pixel-perfect copies of the original template.
+3.  **Latency:** Cold boots on Replicate can take a few minutes.
+4.  **Cost:** Each generation costs money on Replicate.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🚀 Future Improvements (v2)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1.  **Face Swap + Style Transfer Pipeline:** For better background preservation, we could use a dedicated Face Swap model (like `inswapper`) to replace the face in the *original* template, and then run a weak Image-to-Image style transfer to blend the edges.
+2.  **ComfyUI Backend:** Deploy a custom ComfyUI workflow on a GPU server. This would allow for complex pipelines (e.g., Masking the face area -> Inpainting with IP-Adapter) to keep the background 100% identical.
+3.  **User Templates:** Allow users to select from multiple story templates.
+4.  **Real-time Preview:** Use faster models (like SDXL Turbo) for near-instant feedback.
 
-## Deploy on Vercel
+## 🛠️ Setup & Run
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1.  **Clone the repo**
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    ```
+3.  **Set API Key:**
+    Copy the example environment file:
+    ```bash
+    cp .env.example .env.local
+    ```
+    Then edit `.env.local` and add your Replicate API token:
+    ```env
+    REPLICATE_API_TOKEN=r8_...
+    ```
+    > **Note:** You can get your token from [replicate.com/account/api-tokens](https://replicate.com/account/api-tokens).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4.  **Run locally:**
+    ```bash
+    npm run dev
+    ```
+5.  **Open:** `http://localhost:3000`
